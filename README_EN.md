@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/pypi/l/veloce-api.svg)](https://pypi.org/project/veloce-api/)
 [![Downloads](https://pepy.tech/badge/veloce-api)](https://pepy.tech/project/veloce-api)
 
-**English** | **[Русский](README_RU.md)**
+**Version:** `1.3.1` | **English** | **[Русский](README.md)**
 
 Official Python client library for [Veloce VPN Panel](https://github.com/ASAPok/veloce) management API.
 
@@ -31,22 +31,21 @@ pip install veloce-api
 ```python
 from veloce import VeloceClient
 
-# Initialize client
-client = VeloceClient(
+# Initialize client (reuses persistent aiohttp.ClientSession)
+async with VeloceClient(
     base_url="https://your-panel.com/api",
     api_key="your_api_key"
-)
+) as client:
+    # Create free tier user
+    url = await client.users.create_free("username123")
+    print(f"Subscription URL: {url}")
 
-# Create free tier user
-url = await client.users.create_free("username123")
-print(f"Subscription URL: {url}")
+    # Extend subscription
+    await client.users.extend_subscription("username123", days=30)
 
-# Extend subscription
-await client.users.extend_subscription("username123", days=30)
-
-# Get user info
-user = await client.users.get("username123")
-print(f"Status: {user['status']}, Expire: {user['expire']}")
+    # Get user info
+    user = await client.users.get("username123")
+    print(f"Status: {user['status']}, Expire: {user['expire']}")
 ```
 
 ## 📚 API Modules
@@ -79,6 +78,13 @@ print(f"Active: {stats['users_active']}")
 # Manage core
 await client.system.restart_core()
 config = await client.system.get_core_config()
+
+# Manage IP Limits
+await client.system.update_ip_limit(
+    global_ip_limit=2, 
+    ip_limit_ban_delay=10,
+    max_concurrent_inbounds=1
+)
 ```
 
 ### Nodes (`client.nodes`)

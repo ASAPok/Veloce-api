@@ -16,6 +16,9 @@ class UserResponse(BaseModel):
     data_limit_reset_strategy: str = "no_reset"
     used_traffic: int = 0
     lifetime_used_traffic: int = 0
+    whitelist_data_limit: Optional[int] = None
+    whitelist_used_traffic: int = 0
+    whitelist_purchased_bytes: int = 0
     created_at: Optional[datetime] = None
     sub_updated_at: Optional[datetime] = None
     subscription_url: Optional[str] = None
@@ -63,3 +66,27 @@ class APIKeyCreated(BaseModel):
     name: str
     key: str  # Only shown once!
     created_at: datetime
+
+
+class IPLimitSettings(BaseModel):
+    """IP limit settings"""
+    global_ip_limit: int = 0
+    ip_online_ttl: int = 120
+    ip_ban_duration: int = 0
+
+
+class UserOnlineIP(BaseModel):
+    """Single online IP record"""
+    ip: str
+    node_id: Optional[int] = None
+    last_seen: str = ""
+
+
+class UserOnlineIPsResponse(BaseModel):
+    """User online IPs response"""
+    username: str
+    ips: List[UserOnlineIP] = Field(default_factory=list)
+    ip_count: int = 0
+    ip_limit: Optional[int] = None
+    effective_limit: int = 0
+

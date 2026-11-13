@@ -4,7 +4,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/veloce-api.svg)](https://pypi.org/project/veloce-api/)
 [![License](https://img.shields.io/pypi/l/veloce-api.svg)](https://pypi.org/project/veloce-api/)
 
-**[English](https://github.com/ASAPok/veloce-api/blob/main/README_EN.md)** | **Русский**
+**Версия:** `1.3.1` | **[English](README_EN.md)** | **Русский**
 
 Официальная Python библиотека для работы с API [панели управления Veloce VPN](https://github.com/ASAPok/veloce).
 
@@ -30,22 +30,21 @@ pip install veloce-api
 ```python
 from veloce import VeloceClient
 
-# Инициализация клиента
-client = VeloceClient(
+# Инициализация клиента (переиспользует aiohttp.ClientSession)
+async with VeloceClient(
     base_url="https://your-panel.com/api",
     api_key="your_api_key"
-)
+) as client:
+    # Создать бесплатного пользователя
+    url = await client.users.create_free("username123")
+    print(f"Ссылка подписки: {url}")
 
-# Создать бесплатного пользователя
-url = await client.users.create_free("username123")
-print(f"Ссылка подписки: {url}")
+    # Продлить подписку
+    await client.users.extend_subscription("username123", days=30)
 
-# Продлить подписку
-await client.users.extend_subscription("username123", days=30)
-
-# Получить данные пользователя
-user = await client.users.get("username123")
-print(f"Статус: {user['status']}, Истекает: {user['expire']}")
+    # Получить данные пользователя
+    user = await client.users.get("username123")
+    print(f"Статус: {user['status']}, Истекает: {user['expire']}")
 ```
 
 ## 📚 API Модули
@@ -78,6 +77,13 @@ print(f"Активных: {stats['users_active']}")
 # Управление ядром
 await client.system.restart_core()
 config = await client.system.get_core_config()
+
+# Управление IP Лимитами
+await client.system.update_ip_limit(
+    global_ip_limit=2, 
+    ip_limit_ban_delay=10,
+    max_concurrent_inbounds=1
+)
 ```
 
 ### Ноды (`client.nodes`)

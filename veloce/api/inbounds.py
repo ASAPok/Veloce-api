@@ -3,6 +3,7 @@ Inbounds API - Inbound configuration management
 """
 
 from typing import Dict, Any, Optional, List
+from urllib.parse import quote
 
 
 class InboundsAPI:
@@ -18,7 +19,7 @@ class InboundsAPI:
     
     async def get(self, inbound_tag: str) -> Optional[Dict[str, Any]]:
         """Get inbound by tag"""
-        status, data = await self.client._request("GET", f"/inbound/{inbound_tag}")
+        status, data = await self.client._request("GET", f"/inbound/{quote(str(inbound_tag), safe='')}")
         return data if status == 200 else None
     
     async def create(self, inbound_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -28,10 +29,10 @@ class InboundsAPI:
     
     async def update(self, inbound_tag: str, inbound_data: Dict[str, Any]) -> bool:
         """Update inbound"""
-        status, _ = await self.client._request("PUT", f"/inbound/{inbound_tag}", inbound_data)
+        status, _ = await self.client._request("PUT", f"/inbound/{quote(str(inbound_tag), safe='')}", inbound_data)
         return status == 200
     
     async def delete(self, inbound_tag: str) -> bool:
         """Delete inbound"""
-        status, _ = await self.client._request("DELETE", f"/inbound/{inbound_tag}")
+        status, _ = await self.client._request("DELETE", f"/inbound/{quote(str(inbound_tag), safe='')}")
         return status == 200

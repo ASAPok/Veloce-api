@@ -4,28 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "veloce-api"
-version = "1.2.0"
+version = "1.3.1"
 description = "Python client library for Veloce VPN Panel API"
 readme = "README.md"
 requires-python = ">=3.8"
-license = {text = "MIT"}
 authors = [
     {name = "ASAPok"}
 ]
 keywords = ["veloce", "vpn", "panel", "api", "client", "xray", "v2ray"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Software Development :: Libraries :: Python Modules",
-    "Topic :: Internet",
-]
 dependencies = [
     "aiohttp>=3.8.0",
     "pydantic>=2.0.0",
@@ -48,13 +34,3 @@ Issues = "https://github.com/ASAPok/veloce-api/issues"
 where = ["."]
 include = ["veloce*"]
 exclude = ["tests*", "docs*"]
-
-[tool.black]
-line-length = 100
-target-version = ['py38', 'py39', 'py310', 'py311']
-
-[tool.mypy]
-python_version = "3.8"
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = false
