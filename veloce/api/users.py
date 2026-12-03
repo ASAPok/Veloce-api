@@ -4,24 +4,143 @@ Users API - User management endpoints
 
 import asyncio
 import logging
+import os
+import re
 from datetime import datetime, timedelta
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 from urllib.parse import quote
 
-from ..exceptions import VeloceAPIError, VeloceNotFoundError
+from ..exceptions import VeloceAPIError, VeloceNotFoundError, VeloceValidationError
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_VLESS_FLOW: str = os.getenv("VELOCE_VLESS_FLOW", "xtls-rprx-vision")
+_DISABLED_PROTOCOL_RE = re.compile(
+    r"Protocol\s+([A-Za-z0-9_-]+)\s+is disabled",
+    re.IGNORECASE,
+)
+
+
+def _build_proxies(
+    protocols: List[str],
+    vless_flow: Optional[str] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Build a panel user ``proxies`` mapping from enabled protocol names."""
+    flow = DEFAULT_VLESS_FLOW if vless_flow is None else vless_flow
+    proxies: Dict[str, Dict[str, Any]] = {}
+    for proto in protocols:
+        if proto == "vless":
+            proxies["vless"] = {"flow": flow} if flow else {}
+        else:
+            proxies[proto] = {}
+    return proxies
+
+
+def _extract_disabled_detail(
+    exc: Optional[VeloceValidationError] = None,
+    resp: Any = None,
+) -> str:
+    parts: List[str] = []
+    if exc is not None:
+        if exc.message:
+            parts.append(str(exc.message))
+        if isinstance(exc.response, dict) and exc.response.get("detail"):
+            parts.append(str(exc.response["detail"]))
+    if isinstance(resp, dict) and resp.get("detail"):
+        parts.append(str(resp["detail"]))
+    elif resp is not None and not isinstance(resp, dict):
+        parts.append(str(resp))
+    return " ".join(parts)
 
 
 class UsersAPI:
     """User management operations"""
-    
+
+    _build_proxies = staticmethod(_build_proxies)
+
     def __init__(self, client):
         self.client = client
-    
+
     @staticmethod
     def _user_path(username: str, suffix: str = "") -> str:
         return f"/user/{quote(str(username), safe='')}{suffix}"
+
+    async def _post_user(
+        self,
+        payload_base: Dict[str, Any],
+        proxies: Optional[Dict[str, Any]] = None,
+        vless_flow: Optional[str] = None,
+    ) -> Tuple[int, Any]:
+        """
+        Create a user via ``POST /user`` with dynamic protocol discovery and
+        single-attempt self-healing retry if a cached protocol was disabled.
+        """
+        if proxies is not None:
+            resolved_proxies = dict(proxies)
+        else:
+            protocols = await self.client.inbounds.get_enabled_protocols()
+            if not protocols:
+                logger.error(
+                    "No enabled proxy protocols discovered on panel; cannot create user %s",
+                    payload_base.get("username"),
+                )
+                return (0, None)
+            resolved_proxies = _build_proxies(protocols, vless_flow=vless_flow)
+
+        payload = dict(payload_base)
+        payload["proxies"] = resolved_proxies
+
+        validation_exc: Optional[VeloceValidationError] = None
+        status = 0
+        resp: Any = None
+
+        try:
+            status, resp = await self.client._request("POST", "/user", payload)
+        except VeloceValidationError as exc:
+            if proxies is not None:
+                raise
+            detail = _extract_disabled_detail(exc=exc)
+            if "is disabled on your server" not in detail.lower():
+                raise
+            validation_exc = exc
+        else:
+            if proxies is not None or status != 400:
+                return status, resp
+            detail = _extract_disabled_detail(resp=resp)
+            if "is disabled on your server" not in detail.lower():
+                return status, resp
+
+        # Self-healing retry: refresh enabled protocols, strip rejected protocol, retry once
+        match = _DISABLED_PROTOCOL_RE.search(detail)
+        rejected: Optional[str] = None
+        if match:
+            rejected = match.group(1).strip().lower()
+            if rejected == "hysteria":
+                rejected = "hysteria2"
+
+        refreshed = await self.client.inbounds.get_enabled_protocols(force_refresh=True)
+        if rejected:
+            refreshed = [p for p in refreshed if p != rejected]
+
+        if not refreshed:
+            logger.error(
+                "No enabled proxy protocols remain after rejecting %s for user %s",
+                rejected or "unknown",
+                payload_base.get("username"),
+            )
+            if validation_exc is not None:
+                raise validation_exc
+            return (status, resp)
+
+        retry_payload = dict(payload_base)
+        retry_payload["proxies"] = _build_proxies(refreshed, vless_flow=vless_flow)
+        logger.warning(
+            "Protocol %s is disabled on server; retrying POST /user for %s with protocols=%s",
+            rejected or "unknown",
+            payload_base.get("username"),
+            refreshed,
+        )
+        return await self.client._request("POST", "/user", retry_payload)
 
     async def get(self, username: str) -> Optional[Dict[str, Any]]:
         """
@@ -69,13 +188,21 @@ class UsersAPI:
         status_code, data = await self.client._request("GET", "/users", params=params)
         return data if status_code == 200 else {"users": [], "total": 0}
     
-    async def create_free(self, username: str) -> Optional[str]:
+    async def create_free(
+        self,
+        username: str,
+        *,
+        proxies: Optional[Dict[str, Any]] = None,
+        vless_flow: Optional[str] = None,
+    ) -> Optional[str]:
         """
         Create free tier user
 
         Args:
             username: Username to create
-            
+            proxies: Optional explicit proxies mapping (skips dynamic discovery)
+            vless_flow: Optional VLESS flow override (defaults to DEFAULT_VLESS_FLOW)
+
         Returns:
             Subscription URL or None
         """
@@ -111,15 +238,14 @@ class UsersAPI:
         # User doesn't exist -> create new
         payload = {
             "username": str(username),
-            "proxies": {"vless": {"flow": "xtls-rprx-vision"}},
             "inbounds": {},
             "expire": 1,
             "data_limit": 0,
-            "status": "active"
+            "status": "active",
         }
         
         try:
-            status, resp = await self.client._request("POST", "/user", payload)
+            status, resp = await self._post_user(payload, proxies=proxies, vless_flow=vless_flow)
             if status in (200, 201):
                 await asyncio.sleep(0.5)
                 try:
@@ -139,6 +265,8 @@ class UsersAPI:
         username: str,
         days: int,
         group_id: Optional[int] = 2,
+        proxies: Optional[Dict[str, Any]] = None,
+        vless_flow: Optional[str] = None,
     ) -> Optional[str]:
         """
         Create paid user with subscription
@@ -147,7 +275,9 @@ class UsersAPI:
             username: Username
             days: Subscription days
             group_id: Optional panel group ID (defaults to 2)
-            
+            proxies: Optional explicit proxies mapping (skips dynamic discovery)
+            vless_flow: Optional VLESS flow override (defaults to DEFAULT_VLESS_FLOW)
+
         Returns:
             Subscription URL
         """
@@ -155,7 +285,6 @@ class UsersAPI:
         
         payload: Dict[str, Any] = {
             "username": str(username),
-            "proxies": {"vless": {"flow": "xtls-rprx-vision"}},
             "inbounds": {},
             "expire": expire,
             "data_limit": 0,
@@ -164,7 +293,7 @@ class UsersAPI:
         if group_id is not None:
             payload["group_id"] = group_id
         
-        status, _ = await self.client._request("POST", "/user", payload)
+        status, _ = await self._post_user(payload, proxies=proxies, vless_flow=vless_flow)
         if status in (200, 201):
             return await self.get_subscription_url(username)
         return None
@@ -174,6 +303,8 @@ class UsersAPI:
         username: str,
         expire_ts: int,
         group_id: Optional[int] = 2,
+        proxies: Optional[Dict[str, Any]] = None,
+        vless_flow: Optional[str] = None,
     ) -> Optional[str]:
         """
         Set an existing or new user to paid until an exact Unix timestamp.
@@ -182,6 +313,8 @@ class UsersAPI:
             username: Username
             expire_ts: Paid subscription expiration timestamp
             group_id: Optional panel group ID (defaults to 2)
+            proxies: Optional explicit proxies mapping (skips dynamic discovery)
+            vless_flow: Optional VLESS flow override (defaults to DEFAULT_VLESS_FLOW)
 
         Returns:
             Subscription URL
@@ -196,6 +329,9 @@ class UsersAPI:
 
         user = await self.get(username)
         if user:
+            payload["data_limit"] = user.get("data_limit") or 0
+            payload["whitelist_data_limit"] = user.get("whitelist_data_limit")
+            payload["whitelist_purchased_bytes"] = user.get("whitelist_purchased_bytes") or 0
             status, _ = await self.client._request("PUT", self._user_path(username), payload)
             if status == 200:
                 return await self.get_subscription_url(username)
@@ -203,10 +339,9 @@ class UsersAPI:
 
         payload.update({
             "username": str(username),
-            "proxies": {"vless": {"flow": "xtls-rprx-vision"}},
             "inbounds": {},
         })
-        status, _ = await self.client._request("POST", "/user", payload)
+        status, _ = await self._post_user(payload, proxies=proxies, vless_flow=vless_flow)
         if status in (200, 201):
             return await self.get_subscription_url(username)
         return None
@@ -256,7 +391,13 @@ class UsersAPI:
         else:
             new_expire = current_expire + (days * 86400)
         
-        payload: Dict[str, Any] = {"expire": new_expire, "status": "active"}
+        payload: Dict[str, Any] = {
+            "expire": new_expire,
+            "status": "active",
+            "data_limit": user.get("data_limit") or 0,
+            "whitelist_data_limit": user.get("whitelist_data_limit"),
+            "whitelist_purchased_bytes": user.get("whitelist_purchased_bytes") or 0,
+        }
         if group_id is not None:
             payload["group_id"] = group_id
         status, _ = await self.client._request("PUT", self._user_path(username), payload)
@@ -312,7 +453,9 @@ class UsersAPI:
         
         sub_url = user.get("subscription_url", "")
         if sub_url and sub_url.startswith("/"):
-            base = self.client.base_url.removesuffix("/api")
+            base = self.client.base_url
+            if base.endswith("/api"):
+                base = base[:-4]
             return f"{base.rstrip('/')}{sub_url}"
         
         return sub_url

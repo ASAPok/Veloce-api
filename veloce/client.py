@@ -228,7 +228,6 @@ class VeloceClient:
             await self._request("GET", "/admin")
             return True
         except VeloceAuthError:
-            # Auth error means API is working
-            return True
+            return False
         except Exception:
             return False

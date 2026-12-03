@@ -35,10 +35,10 @@ class APIKeysAPI:
     
     async def delete(self, key_id: int) -> bool:
         """Delete API key"""
-        status, _ = await self.client._request("DELETE", f"/api-keys/{key_id}")
+        status, _ = await self.client._request("DELETE", f"/api-keys/{int(key_id)}")
         return status == 200
     
     async def toggle(self, key_id: int) -> bool:
         """Toggle API key active status"""
-        status, _ = await self.client._request("PATCH", f"/api-keys/{key_id}/toggle")
+        status, _ = await self.client._request("PATCH", f"/api-keys/{int(key_id)}/toggle")
         return status == 200

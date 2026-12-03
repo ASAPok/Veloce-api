@@ -43,6 +43,9 @@ class ProxyType(str, Enum):
     VLESS = "vless"
     TROJAN = "trojan"
     SHADOWSOCKS = "shadowsocks"
+    HYSTERIA2 = "hysteria2"
+    WIREGUARD = "wireguard"
+    MTPROTO = "mtproto"
 
 
 class SortOrder(str, Enum):

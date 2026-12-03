@@ -18,7 +18,7 @@ class NodesAPI:
     
     async def get(self, node_id: int) -> Optional[Dict[str, Any]]:
         """Get node by ID"""
-        status, data = await self.client._request("GET", f"/node/{node_id}")
+        status, data = await self.client._request("GET", f"/node/{int(node_id)}")
         return data if status == 200 else None
     
     async def create(self, node_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -33,20 +33,20 @@ class NodesAPI:
     
     async def update(self, node_id: int, node_data: Dict[str, Any]) -> bool:
         """Update node"""
-        status, _ = await self.client._request("PUT", f"/node/{node_id}", node_data)
+        status, _ = await self.client._request("PUT", f"/node/{int(node_id)}", node_data)
         return status == 200
     
     async def delete(self, node_id: int) -> bool:
         """Delete node"""
-        status, _ = await self.client._request("DELETE", f"/node/{node_id}")
+        status, _ = await self.client._request("DELETE", f"/node/{int(node_id)}")
         return status == 200
     
     async def reconnect(self, node_id: int) -> bool:
         """Reconnect to node"""
-        status, _ = await self.client._request("POST", f"/node/{node_id}/reconnect")
+        status, _ = await self.client._request("POST", f"/node/{int(node_id)}/reconnect")
         return status == 200
     
     async def get_usage(self, node_id: int) -> Optional[Dict[str, Any]]:
         """Get node usage statistics"""
-        status, data = await self.client._request("GET", f"/node/{node_id}/usage")
+        status, data = await self.client._request("GET", f"/node/{int(node_id)}/usage")
         return data if status == 200 else None
