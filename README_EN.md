@@ -7,7 +7,7 @@
 
 **Version:** `1.4.0` | **English** | **[Русский](README.md)**
 
-Official Python client library for [Veloce VPN Panel](https://github.com/ASAPok/veloce) management API.
+Official Python client library for [Veloce VPN Panel](https://github.com/ASAPok/veloce-panel) management API.
 
 ## ✨ Features
 
@@ -191,7 +191,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **PyPI**: https://pypi.org/project/veloce-api/
 - **Source Code**: https://github.com/ASAPok/veloce-api
 - **Issue Tracker**: https://github.com/ASAPok/veloce-api/issues
-- **Veloce Panel**: https://github.com/ASAPok/veloce
+- **Veloce Panel**: https://github.com/ASAPok/veloce-panel
 
 ## 🌟 Support
 

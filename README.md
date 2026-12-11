@@ -6,7 +6,7 @@
 
 **Версия:** `1.4.0` | **[English](README_EN.md)** | **Русский**
 
-Официальная Python библиотека для работы с API [панели управления Veloce VPN](https://github.com/ASAPok/veloce).
+Официальная Python библиотека для работы с API [панели управления Veloce VPN](https://github.com/ASAPok/veloce-panel).
 
 ## ✨ Возможности
 
@@ -190,7 +190,7 @@ black veloce
 - **PyPI**: https://pypi.org/project/veloce-api/
 - **Исходный код**: https://github.com/ASAPok/veloce-api
 - **Баг-трекер**: https://github.com/ASAPok/veloce-api/issues
-- **Veloce Panel**: https://github.com/ASAPok/veloce
+- **Veloce Panel**: https://github.com/ASAPok/veloce-panel
 
 ## 🌟 Поддержка
 
