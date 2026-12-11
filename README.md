@@ -4,7 +4,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/veloce-api.svg)](https://pypi.org/project/veloce-api/)
 [![License](https://img.shields.io/pypi/l/veloce-api.svg)](https://pypi.org/project/veloce-api/)
 
-**Версия:** `1.3.1` | **[English](README_EN.md)** | **Русский**
+**Версия:** `1.4.0` | **[English](README_EN.md)** | **Русский**
 
 Официальная Python библиотека для работы с API [панели управления Veloce VPN](https://github.com/ASAPok/veloce).
 

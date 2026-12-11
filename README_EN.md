@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/pypi/l/veloce-api.svg)](https://pypi.org/project/veloce-api/)
 [![Downloads](https://pepy.tech/badge/veloce-api)](https://pepy.tech/project/veloce-api)
 
-**Version:** `1.3.1` | **English** | **[Русский](README.md)**
+**Version:** `1.4.0` | **English** | **[Русский](README.md)**
 
 Official Python client library for [Veloce VPN Panel](https://github.com/ASAPok/veloce) management API.
 

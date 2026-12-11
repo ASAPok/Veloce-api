@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-12
+
+### Added
+- Dynamic enabled-protocols discovery in `InboundsAPI.get_enabled_protocols()` (uses `/inbounds/enabled-protocols` with concurrent fallback across master, node, and virtual inbounds, plus TTL caching and `invalidate_enabled_protocols_cache()`).
+- Self-healing single-attempt retry in `UsersAPI` (`create_free()`, `create_paid()`, `set_paid_until()`) when a cached protocol is disabled on the panel.
+- New `ProxyType` enum values: `HYSTERIA2`, `WIREGUARD`, `MTPROTO`.
+- Unit test suite (`tests/test_dynamic_protocols.py`, 21 async test cases).
+
 ## [1.3.1] - 2026-11-13
 
 ### Changed
